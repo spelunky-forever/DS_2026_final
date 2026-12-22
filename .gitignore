@@ -1,0 +1,16 @@
+db/
+incremental_db/
+output_files/
+work/
+transcript
+*.wlf
+*.qws
+*.bak
+*.log
+*.rpt
+*.smsg
+*.qdf
+*.jdi
+
+
+build/
