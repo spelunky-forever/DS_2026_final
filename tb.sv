@@ -29,9 +29,47 @@ module tb;
     endtask
     integer i,edges;
     bit passed;
-    pulse board(.MAX10_CLK1_50(clk),.KEY(2'b11),.SW(2'b00),
+    bit [1:0] keys=2'b11, switches=0;
+    pulse #(.BUTTON_LIMIT(2)) board(.MAX10_CLK1_50(clk),.KEY(keys),.SW(switches),
                 .HEX0(),.HEX1(),.HEX2(),.HEX3(),.HEX4(),.HEX5(),.LEDR(),
                 .VGA_HS(),.VGA_VS(),.VGA_R(),.VGA_G(),.VGA_B());
+    // Skip inactive pixels while keeping the real input and frame logic.
+    task next_frame;
+        begin
+            board.x=799; board.y=479; board.pixel=1;
+            tick();
+        end
+    endtask
+    task check_inputs;
+        begin
+            switches=2'b10; repeat(7) tick();
+            if(board.state!==1) $fatal(1,"SW1 start");
+            keys=2'b10; repeat(2) tick();
+            keys=2'b11; repeat(7) tick();
+            if(board.pending!==0) $fatal(1,"key bounce");
+
+            // Slot 8 is the first pair. Advance six more slots to the line.
+            repeat((9+6)*15+9) next_frame();
+            keys=2'b10; repeat(7) tick();
+            keys=2'b11; repeat(7) tick();
+            if(board.pending!==2'b01) $fatal(1,"lost short left press");
+            // Two synchronizer cycles plus three stable samples. The right
+            // edge arrives exactly when the buffered left press is consumed.
+            keys=2'b01; repeat(5) tick();
+            if(board.hit!==2'b10) $fatal(1,"right edge timing");
+            next_frame();
+            if(board.score!==200 || board.LEDR!==6'b001001 || board.pending!==0)
+                $fatal(1,"buffered and live double hit");
+            repeat(46) next_frame();
+            if(board.score!==200) $fatal(1,"held right key scored again");
+
+            keys=2'b00; repeat(7) tick();
+            if(board.pending!==2'b01) $fatal(1,"left key did not rearm");
+            switches=2'b11; repeat(7) tick();
+            if(board.pending!==0 || board.state!==0 || board.score!==0 || board.LEDR!==0)
+                $fatal(1,"SW0 did not clear play and queued input");
+        end
+    endtask
     initial begin
         reset=1;
         check_j(1,3,1,0,0,0);
@@ -87,7 +125,8 @@ module tb;
         tick();
         if({board.VGA_HS,board.VGA_VS,board.VGA_R,board.VGA_G,board.VGA_B}!==0)
             $fatal(1,"sync/blank");
-        $display("PASS: logic, full chart and VGA");
+        check_inputs();
+        $display("PASS: logic, full chart, VGA and board inputs");
         passed=1;
     end
 endmodule

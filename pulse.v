@@ -1,6 +1,7 @@
 module button #(parameter LIMIT=99999)(input clk, raw, output reg level=0, output reg rise=0);
     reg meta=0, synced=0;
-    reg [16:0] count=0;
+    localparam COUNT_BITS = LIMIT > 0 ? $clog2(LIMIT + 1) : 1;
+    reg [COUNT_BITS-1:0] count=0;
     always @(posedge clk) begin
         meta <= raw;
         synced <= meta;
@@ -39,7 +40,9 @@ module decimal_score(input clk, input [15:0] value, output reg [23:0] digits);
     end
 endmodule
 
-module pulse(input MAX10_CLK1_50, input [1:0] KEY, SW,
+// LIMIT counts from zero, so 99999 means 2 ms at 50 MHz.
+module pulse #(parameter integer BUTTON_LIMIT=99999)(
+             input MAX10_CLK1_50, input [1:0] KEY, SW,
              output [7:0] HEX0,HEX1,HEX2,HEX3,HEX4,HEX5,
              output [5:0] LEDR, output reg VGA_HS,VGA_VS,
              output reg [3:0] VGA_R,VGA_G,VGA_B);
@@ -57,10 +60,10 @@ module pulse(input MAX10_CLK1_50, input [1:0] KEY, SW,
 
     wire reset_sw, start;
     wire [1:0] hit;
-    button b0(clk,SW[0],reset_sw,);
-    button b1(clk,SW[1],,start);
-    button bl(clk,~KEY[0],,hit[0]);
-    button br(clk,~KEY[1],,hit[1]);
+    button #(.LIMIT(BUTTON_LIMIT)) b0(clk,SW[0],reset_sw,);
+    button #(.LIMIT(BUTTON_LIMIT)) b1(clk,SW[1],,start);
+    button #(.LIMIT(BUTTON_LIMIT)) bl(clk,~KEY[0],,hit[0]);
+    button #(.LIMIT(BUTTON_LIMIT)) br(clk,~KEY[1],,hit[1]);
     reg boot=1;
     wire reset=boot || reset_sw;
     reg [1:0] pending=0;
