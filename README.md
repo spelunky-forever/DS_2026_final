@@ -31,8 +31,10 @@
 
 ## 驗證
 
-在專案根目錄執行 `vsim -c -do sim.do`。ModelSim 會編譯 RTL 和 `tb.sv`，成功時顯示 `PASS: logic, full chart and VGA` 並回傳 0。測試以每個週期模擬一幀加速完整譜面，另以頂層電路抽查 VGA。
+在專案根目錄執行 `vsim -c -do sim.do`。ModelSim 會編譯 RTL 和 `tb.sv`，成功時顯示 `PASS: logic, full chart, VGA and board inputs` 並回傳 0。測試以每個週期模擬一幀加速完整譜面，另以頂層電路抽查 VGA。
 
 測試涵蓋判定邊界、長按、重複計分、雙軌加扣分、分數下限、全接與全漏、重新開始、重置、BCD、隱藏效果、同步及消隱。更動譜面時也要更新測試的預期滿分。
+
+音符管理另有 `vsim -c -do sim_notes.do`，只編譯 `game.v` 和 `tb_notes.sv`，成功時顯示 `PASS: spawn, shift, removal and clear`。測試涵蓋生成時機、逐幀移位、命中只清除判定格、待機與無幀時凍結、譜面排空的結束時機，以及重新開始與重置清空軌道。更動譜面時須一併更新其中的抽查時槽與結束幀數。
 
 實機驗收時請確認螢幕能鎖定同步、左右按鍵與 LED 對應正確、HEX 與畫面分數一致，並於遊玩中測試重置與重新開始。
