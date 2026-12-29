@@ -68,6 +68,15 @@ module tb;
             switches=2'b11; repeat(7) tick();
             if(board.pending!==0 || board.state!==0 || board.score!==0 || board.LEDR!==0)
                 $fatal(1,"SW0 did not clear play and queued input");
+
+            // Verify 16-bit max score (65535) BCD conversion and HEX5..HEX0 7-segment decoding.
+            switches=2'b00; repeat(7) tick();
+            board.core.score=16'd65535;
+            repeat(34) tick();
+            if(board.digits!==24'h065535) $fatal(1,"bcd max: %h",board.digits);
+            if(board.HEX5!==8'hc0 || board.HEX4!==8'h82 || board.HEX3!==8'h92 ||
+               board.HEX2!==8'h92 || board.HEX1!==8'hb0 || board.HEX0!==8'h92)
+                $fatal(1,"hex 65535");
         end
     endtask
     initial begin
@@ -84,6 +93,13 @@ module tb;
         check_j(3,4,1,2,2,1);
         check_j(3,9,1,4,1,1);
         check_j(4,9,1,2,1,1);
+        // Additional judge edge cases: empty slot, trap at good edges, bonus miss, hidden good/miss.
+        check_j(0,9,1,0,0,0);
+        check_j(2,4,1,-2,3,1);
+        check_j(2,14,1,-2,3,1);
+        check_j(3,14,0,0,3,1);
+        check_j(4,4,1,1,2,1);
+        check_j(4,14,0,0,3,1);
         tick();
         raw=1; edges=0;
         repeat(20) begin tick(); if(rise) edges++; end
@@ -109,6 +125,18 @@ module tb;
         if(state!==2 || score!==0) $fatal(1,"no input");
         reset=1; tick();
         if(state!==0) $fatal(1,"idle");
+        // Verify reset takes priority when reset and start are asserted together.
+        reset=1; start=1; tick(); reset=0; start=0;
+        if(state!==0 || score!==0 || beat!==0) $fatal(1,"reset priority");
+        // Verify feedback_l holds for 14 frames after a hit and clears on the 15th frame.
+        start=1; tick(); start=0;
+        g.left=1<<18; g.phase=9; press=2'b01; tick(); press=0;
+        if(fl!==1) $fatal(1,"feedback set");
+        repeat(13) tick();
+        if(fl!==1) $fatal(1,"feedback cleared early");
+        tick();
+        if(fl!==0) $fatal(1,"feedback stuck");
+        reset=1; tick(); reset=0;
         board.core.left=4<<12;
         board.core.phase=0;
         board.x=80; board.y=240; board.pixel=1;
@@ -118,6 +146,33 @@ module tb;
         board.y=300; board.pixel=1;
         tick();
         if({board.VGA_R,board.VGA_G,board.VGA_B}!==12'h123) $fatal(1,"hidden");
+        // Verify judge line white band when lane is empty.
+        board.core.left=0; board.core.right=0;
+        board.x=80; board.y=396; board.pixel=1;
+        tick();
+        if({board.VGA_R,board.VGA_G,board.VGA_B}!==12'hfff) $fatal(1,"judge line");
+        // Verify TRAP note body (RED) and center black X mark at slot 4 (y=240, dy=8).
+        board.core.left=2<<12; board.core.phase=0;
+        board.x=82; board.y=240; board.pixel=1;
+        tick();
+        if({board.VGA_R,board.VGA_G,board.VGA_B}!==12'hf46) $fatal(1,"trap body");
+        board.x=108; board.y=240; board.pixel=1;
+        tick();
+        if({board.VGA_R,board.VGA_G,board.VGA_B}!==12'h000) $fatal(1,"trap mark");
+        // Verify BONUS note body (GOLD) and center black '+' mark on right lane.
+        board.core.right=3<<12;
+        board.x=242; board.y=240; board.pixel=1;
+        tick();
+        if({board.VGA_R,board.VGA_G,board.VGA_B}!==12'hfc4) $fatal(1,"bonus body");
+        board.x=268; board.y=240; board.pixel=1;
+        tick();
+        if({board.VGA_R,board.VGA_G,board.VGA_B}!==12'h000) $fatal(1,"bonus mark");
+        // Verify progress bar fill boundary at beat=64 (width = 64 + 32 = 96 px from x=404).
+        board.core.beat=8'd64;
+        board.x=499; board.y=194; board.pixel=1; tick();
+        if({board.VGA_R,board.VGA_G,board.VGA_B}!==12'h4ef) $fatal(1,"progress fill");
+        board.x=500; board.y=194; board.pixel=1; tick();
+        if({board.VGA_R,board.VGA_G,board.VGA_B}!==12'h335) $fatal(1,"progress empty");
         board.x=799; board.y=524; board.pixel=1;
         tick();
         if(board.x!==0 || board.y!==0) $fatal(1,"wrap");

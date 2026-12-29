@@ -29,6 +29,21 @@
 - 每軌有 7 個槽位。中心高度為 `60 × 槽位 + 4 × phase`，判定線在 y=396。相鄰音符間隔 60 px，大於完整判定窗口 40 px，故只有槽位 6 能進入窗口。phase 4–14 可擊中，7–11 為 Perfect。最後一幀先判定按鍵才移出，命中即清除。修改速度或間距時須一併調整判定與繪圖。
 - `pulse.qsf` 的腳位參照 [DE10-Lite 腳位表](https://github.com/gfm16617/EngrEDU_Website/blob/main/FPGA_Articles/Quartus/DE10_Lite/DE10_pin_assignments.qsf)。`pulse.sdc` 設定 20 ns 主時脈與非同步輸入例外。
 
+### 腳位對照（DE10-Lite）
+
+| 訊號 | 腳位 | 說明 |
+| --- | --- | --- |
+| `MAX10_CLK1_50` | `PIN_P11` | 50 MHz 系統主時脈 |
+| `KEY[0]` / `KEY[1]` | `PIN_B8` / `PIN_A7` | 左軌／右軌按鍵（低電位觸發） |
+| `SW[0]` / `SW[1]` | `PIN_C10` / `PIN_C11` | 高電位重置／上升緣開始遊戲 |
+| `LEDR[2:0]` | `PIN_A10`, `PIN_A9`, `PIN_A8` | 左軌 Miss/Trap、Good、Perfect 指示 |
+| `LEDR[5:3]` | `PIN_C13`, `PIN_D13`, `PIN_B10` | 右軌 Miss/Trap、Good、Perfect 指示 |
+| `VGA_HS` / `VGA_VS` | `PIN_N3` / `PIN_N1` | VGA 水平／垂直同步訊號 |
+| `VGA_R[3:0]` | `PIN_Y1`, `PIN_Y2`, `PIN_V1`, `PIN_AA1` | VGA 4-bit 紅色通道 |
+| `VGA_G[3:0]` | `PIN_R1`, `PIN_R2`, `PIN_T2`, `PIN_W1` | VGA 4-bit 綠色通道 |
+| `VGA_B[3:0]` | `PIN_N2`, `PIN_P4`, `PIN_T1`, `PIN_P1` | VGA 4-bit 藍色通道 |
+| `HEX5`–`HEX0` | 見 `pulse.qsf` | 六位數十進位分數顯示（低電位點亮） |
+
 ## 驗證
 
 在專案根目錄執行 `vsim -c -do sim.do`。ModelSim 會編譯 RTL 和 `tb.sv`，成功時顯示 `PASS: logic, full chart, VGA and board inputs` 並回傳 0。測試以每個週期模擬一幀加速完整譜面，另以頂層電路抽查 VGA。
