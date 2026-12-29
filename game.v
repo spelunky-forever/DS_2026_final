@@ -148,21 +148,22 @@ module game(input clk, reset, frame, start, input [1:0] press,
             timer_l <= 0;
             timer_r <= 0;
         end else if (frame) begin
-            if (timer_l != 0) timer_l <= timer_l - 1;
+            // Sized literals avoid Quartus 10230 (32-bit to N-bit truncation) warnings.
+            if (timer_l != 0) timer_l <= timer_l - 5'd1;
             else feedback_l <= 0;
-            if (timer_r != 0) timer_r <= timer_r - 1;
+            if (timer_r != 0) timer_r <= timer_r - 5'd1;
             else feedback_r <= 0;
             if (state == PLAY) begin
-                score <= total < 0 ? 0 : total[15:0];
-                if (vl != 0) begin feedback_l <= vl; timer_l <= 13; end
-                if (vr != 0) begin feedback_r <= vr; timer_r <= 13; end
+                score <= total < 0 ? 16'd0 : total[15:0];
+                if (vl != 0) begin feedback_l <= vl; timer_l <= 5'd13; end
+                if (vr != 0) begin feedback_r <= vr; timer_r <= 5'd13; end
                 if (phase == 14) begin
-                    phase <= 0;
+                    phase <= 4'd0;
                     left <= {left[17:0],spawn[5:3]};
                     right <= {right[17:0],spawn[2:0]};
-                    if (beat < 128) beat <= beat + 1;
+                    if (beat < 8'd128) beat <= beat + 8'd1;
                 end else begin
-                    phase <= phase + 1;
+                    phase <= phase + 4'd1;
                     if (drop_l) left[20:18] <= 0;
                     if (drop_r) right[20:18] <= 0;
                 end

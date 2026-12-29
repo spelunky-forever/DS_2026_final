@@ -4,6 +4,8 @@ set_global_assignment -name TOP_LEVEL_ENTITY pulse
 set_global_assignment -name PROJECT_OUTPUT_DIRECTORY output_files
 set_global_assignment -name VERILOG_FILE game.v
 set_global_assignment -name VERILOG_FILE pulse.v
+# Register header file so Quartus tracks bitmap changes during incremental builds.
+set_global_assignment -name VERILOG_INCLUDE_FILE labels.vh
 set_global_assignment -name SDC_FILE pulse.sdc
 set_location_assignment PIN_P11 -to MAX10_CLK1_50
 set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to MAX10_CLK1_50
@@ -55,6 +57,12 @@ set_location_assignment PIN_Y1 -to VGA_R[3]
 set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to VGA_R[3]
 set_location_assignment PIN_N1 -to VGA_VS
 set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to VGA_VS
+# Pack registered VGA outputs into I/O cells to minimize pin-to-pin skew.
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to VGA_HS
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to VGA_VS
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to VGA_R[*]
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to VGA_G[*]
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to VGA_B[*]
 set_location_assignment PIN_C14 -to HEX0[0]
 set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HEX0[0]
 set_location_assignment PIN_E15 -to HEX0[1]

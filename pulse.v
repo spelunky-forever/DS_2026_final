@@ -11,14 +11,16 @@ module button #(parameter LIMIT=99999)(input clk, raw, output reg level=0, outpu
             count <= 0;
             level <= synced;
             rise <= synced;
-        end else count <= count + 1;
+        // Use 1-bit literal to avoid 32-bit width truncation warnings.
+        end else count <= count + 1'b1;
     end
 endmodule
 
 // Sequential double dabble, latch all digits together.
-module decimal_score(input clk, input [15:0] value, output reg [23:0] digits);
-    reg [15:0] bits;
-    reg [23:0] acc, adjusted;
+// Initialize registers to prevent X-propagation on HEX outputs at simulation start.
+module decimal_score(input clk, input [15:0] value, output reg [23:0] digits=0);
+    reg [15:0] bits=0;
+    reg [23:0] acc=0, adjusted;
     reg [4:0] step=0;
     integer i;
     always @* begin
@@ -31,11 +33,11 @@ module decimal_score(input clk, input [15:0] value, output reg [23:0] digits);
             digits <= acc;
             acc <= 0;
             bits <= value;
-            step <= 16;
+            step <= 5'd16;
         end else begin
             acc <= {adjusted[22:0],bits[15]};
             bits <= bits << 1;
-            step <= step-1;
+            step <= step - 5'd1;
         end
     end
 endmodule
@@ -44,8 +46,9 @@ endmodule
 module pulse #(parameter integer BUTTON_LIMIT=99999)(
              input MAX10_CLK1_50, input [1:0] KEY, SW,
              output [7:0] HEX0,HEX1,HEX2,HEX3,HEX4,HEX5,
-             output [5:0] LEDR, output reg VGA_HS,VGA_VS,
-             output reg [3:0] VGA_R,VGA_G,VGA_B);
+             // Default sync signals high (inactive) and RGB dark before first pixel clock.
+             output [5:0] LEDR, output reg VGA_HS=1, VGA_VS=1,
+             output reg [3:0] VGA_R=0, VGA_G=0, VGA_B=0);
     wire clk=MAX10_CLK1_50;
     reg pixel=0;
     reg [9:0] x=0,y=0;
@@ -53,8 +56,8 @@ module pulse #(parameter integer BUTTON_LIMIT=99999)(
     always @(posedge clk) begin
         pixel <= ~pixel;
         if(pixel) begin
-            x <= x==799 ? 0 : x+1;
-            if(x==799) y <= y==524 ? 0 : y+1;
+            x <= x==10'd799 ? 10'd0 : x + 10'd1;
+            if(x==10'd799) y <= y==10'd524 ? 10'd0 : y + 10'd1;
         end
     end
 
